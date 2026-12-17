@@ -86,7 +86,18 @@ async function startHttpTransport(): Promise<void> {
   const isGatewayMode = process.env.AUTH_MODE === "gateway";
 
   const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    // Routing only needs a path; the client Host header is not a URL base.
+    let url: URL;
+    try {
+      url = new URL(req.url || "/", "http://localhost");
+    } catch {
+      res.writeHead(400, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify({ error: "Bad request" }));
+      return;
+    }
 
     // Health endpoint - no auth required
     if (url.pathname === "/health") {
