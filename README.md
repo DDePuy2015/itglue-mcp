@@ -161,9 +161,10 @@ If you do need the JWT fallback, provide it in whichever way matches your deploy
 - **get_site_network_overview** - Read the WAN, LAN, and Wireless records for one organization in one response.
 
 The typed tools use the live tenant field definitions captured for Summit IT Glue.
-Generic flexible-asset search remains available for other types, but API Keys /
-Secret Keys (`393982`) are restricted to administrators and every field whose
-live kind is `Password` is redacted for all roles.
+Generic flexible-asset search remains available for other types. API Keys /
+Secret Keys (`393982`) records cannot be searched through MCP, regardless of
+authentication mode. Searches of other types still redact fields whose live kind is
+`Password`.
 
 ### User Metrics
 
