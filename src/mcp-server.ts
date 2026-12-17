@@ -23,6 +23,7 @@ import {
   flexibleAssetToolDefinitions,
   handleFlexibleAssetTool,
   redactFlexibleAssetResult,
+  SENSITIVE_FLEXIBLE_ASSET_TYPE_ID,
 } from "./flexible-assets.js";
 
 
@@ -2909,16 +2910,34 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case "search_flexible_assets": {
-        if (!args?.flexible_asset_type_id) {
+        const rawTypeId = args?.flexible_asset_type_id;
+        if (rawTypeId === undefined || rawTypeId === null) {
           return {
             content: [{ type: "text", text: "Error: flexible_asset_type_id is required" }],
             isError: true,
           };
         }
 
+        // Use the same validated ID for the access check, upstream filter, and redaction.
+        const typeId = typeof rawTypeId === "number" ? rawTypeId
+          : typeof rawTypeId === "string" && /^[0-9]+$/.test(rawTypeId) ? Number(rawTypeId)
+          : NaN;
+        if (!Number.isSafeInteger(typeId) || typeId <= 0) {
+          return {
+            content: [{ type: "text", text: "Error: flexible_asset_type_id must be a positive integer." }],
+            isError: true,
+          };
+        }
+        if (typeId === SENSITIVE_FLEXIBLE_ASSET_TYPE_ID) {
+          return {
+            content: [{ type: "text", text: "Error: This Flexible Asset type is not available through MCP." }],
+            isError: true,
+          };
+        }
+
         const params: Record<string, unknown> = {};
         const filter: Record<string, unknown> = {
-          flexibleAssetTypeId: args.flexible_asset_type_id,
+          flexibleAssetTypeId: typeId,
         };
 
         if (args?.organization_id) filter.organizationId = args.organization_id;
@@ -2934,7 +2953,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const result = await client.request("/flexible_assets", params);
         const redactedResult = await redactFlexibleAssetResult(
           client,
-          Number(args.flexible_asset_type_id),
+          typeId,
           result as unknown as Record<string, unknown>
         );
         return {
